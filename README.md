@@ -26,8 +26,6 @@ http-log --host '' -p 9000  # listen on all interfaces
 | `-p`, `--port`   | `8888`      | Port to listen on (`0` = pick a free port) |
 | `--help`         |             | Print usage                                |
 
-Note that `-h` is bound to `--host`, so use `--help` for usage.
-
 For each request, `http-log` prints the method, URL, protocol, remote address,
 sorted headers, and the body, then responds with `OK`. Output is colored only
 when stdout is a terminal and `NO_COLOR` is unset.
