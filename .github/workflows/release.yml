@@ -1,0 +1,86 @@
+# Builds release archives and publishes them to a GitHub release.
+#
+# Triggered by pushing a version tag:
+#
+#   git tag -a v1.0.0 -m 'Release 1.0.0' && git push origin v1.0.0
+#
+# Pure cross-compilation (CGO is off), so every target is built on a single
+# runner. Tags with a pre-release suffix (v1.0.0-rc1) are marked as such.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: 'Build and publish'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v7'
+
+      - uses: 'actions/setup-go@v7'
+        with:
+          go-version-file: 'go.mod'
+
+      - name: 'Test'
+        run: 'go test -race ./...'
+
+      - name: 'Build archives'
+        shell: 'bash'
+        env:
+          CGO_ENABLED: '0'
+          TARGETS: 'linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64'
+        run: |
+          set -euo pipefail
+
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p build dist
+
+          for target in ${TARGETS}; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            name="http-log_${version}_${os}_${arch}"
+            binary='http-log'
+            if [ "${os}" = 'windows' ]; then
+              binary='http-log.exe'
+            fi
+
+            echo "==> ${target}"
+            mkdir -p "build/${name}"
+            GOOS="${os}" GOARCH="${arch}" \
+              go build -trimpath -ldflags '-s -w' -o "build/${name}/${binary}" .
+            cp README.md LICENSE "build/${name}/"
+
+            if [ "${os}" = 'windows' ]; then
+              (cd build && zip -qr "../dist/${name}.zip" "${name}")
+            else
+              tar -czf "dist/${name}.tar.gz" -C build "${name}"
+            fi
+          done
+
+          (cd dist && sha256sum -- * > checksums.txt)
+          ls -l dist
+
+      - name: 'Publish release'
+        shell: 'bash'
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          set -euo pipefail
+
+          # v1.0.0-rc1 and friends are pre-releases; v1.0.0 is not.
+          prerelease=''
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            prerelease='--prerelease'
+          fi
+
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag \
+            ${prerelease}

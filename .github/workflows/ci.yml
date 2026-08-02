@@ -1,0 +1,58 @@
+# CI for the http-log project.
+#
+# Mirrors `task check` (see Taskfile.yml): formatting, lint, and tests. The
+# golangci-lint version is pinned so CI and the host toolchain agree.
+name: CI
+
+on:
+  push:
+    branches:
+      - 'main'
+      - '1.x'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 'ci-${{ github.ref }}'
+  cancel-in-progress: true
+
+env:
+  GOLANGCI_LINT_VERSION: 'v2.12.2'
+
+jobs:
+  lint:
+    name: 'Lint'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v7'
+
+      - uses: 'actions/setup-go@v7'
+        with:
+          go-version-file: 'go.mod'
+
+      - name: 'Run golangci-lint'
+        uses: 'golangci/golangci-lint-action@v9'
+        with:
+          version: '${{ env.GOLANGCI_LINT_VERSION }}'
+
+      - name: 'Check formatting'
+        run: 'golangci-lint fmt --diff'
+
+  test:
+    name: 'Test'
+    runs-on: 'ubuntu-latest'
+    steps:
+      - uses: 'actions/checkout@v7'
+
+      - uses: 'actions/setup-go@v7'
+        with:
+          go-version-file: 'go.mod'
+
+      - name: 'Build'
+        run: 'go build ./...'
+
+      - name: 'Test'
+        run: 'go test -race ./...'
