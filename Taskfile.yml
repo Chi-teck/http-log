@@ -29,7 +29,7 @@ tasks:
       - '{{.BINARY}}'
 
   run:
-    desc: 'Run the server (e.g. `task run -- -p 9000`)'
+    desc: 'Run the server (e.g. `task run -- --port 9000`)'
     cmds:
       - 'go run . {{.CLI_ARGS}}'
 

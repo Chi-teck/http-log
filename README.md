@@ -13,18 +13,18 @@ go install github.com/Chi-teck/http-log@latest
 ## Usage
 
 ```sh
-http-log                    # listen on localhost:8888
-http-log -p 9000            # listen on localhost:9000
-http-log --host '' -p 9000  # listen on all interfaces
+http-log                        # listen on localhost:8888
+http-log --port 9000            # listen on localhost:9000
+http-log --host '' --port 9000  # listen on all interfaces
 ```
 
 ### Options
 
 | Flag             | Default     | Description                                |
 |------------------|-------------|--------------------------------------------|
-| `-h`, `--host`   | `localhost` | Host/interface to bind to (empty = all)    |
-| `-p`, `--port`   | `8888`      | Port to listen on (`0` = pick a free port) |
-| `--help`         |             | Print usage                                |
+| `--host`         | `localhost` | Host/interface to bind to (empty = all)    |
+| `--port`         | `8888`      | Port to listen on (`0` = pick a free port) |
+| `-h`, `--help`   |             | Print usage                                |
 
 For each request, `http-log` prints the method, URL, protocol, remote address,
 sorted headers, and the body, then responds with `OK`. Output is colored only

@@ -193,8 +193,9 @@ func handler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	host := pflag.StringP("host", "h", "localhost", "host/interface to bind to (empty = all interfaces)")
-	port := pflag.IntP("port", "p", 8888, "port to listen on (0 = pick a free port)")
+	// No shorthands: that leaves -h to pflag, which uses it for --help.
+	host := pflag.String("host", "localhost", "host/interface to bind to (empty = all interfaces)")
+	port := pflag.Int("port", 8888, "port to listen on (0 = pick a free port)")
 	pflag.Parse()
 
 	log.SetFlags(0)
