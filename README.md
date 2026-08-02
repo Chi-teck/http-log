@@ -24,6 +24,7 @@ http-log --host '' --port 9000  # listen on all interfaces
 |------------------|-------------|--------------------------------------------|
 | `--host`         | `localhost` | Host/interface to bind to (empty = all)    |
 | `--port`         | `8888`      | Port to listen on (`0` = pick a free port) |
+| `--version`      |             | Print the version and exit                 |
 | `-h`, `--help`   |             | Print usage                                |
 
 For each request, `http-log` prints the method, URL, protocol, remote address,

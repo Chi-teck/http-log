@@ -53,7 +53,9 @@ jobs:
             echo "==> ${target}"
             mkdir -p "build/${name}"
             GOOS="${os}" GOARCH="${arch}" \
-              go build -trimpath -ldflags '-s -w' -o "build/${name}/${binary}" .
+              go build -trimpath \
+                -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
+                -o "build/${name}/${binary}" .
             cp README.md LICENSE "build/${name}/"
 
             if [ "${os}" = 'windows' ]; then

@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -22,6 +23,45 @@ const timeLayout = "2006-01-02 15:04:05"
 
 // bodyLimit caps how much of a request body is read and printed.
 const bodyLimit = 1 << 20
+
+// version is stamped into release builds with -ldflags "-X main.version=…".
+var version string
+
+// isPseudoVersion reports whether v was derived from a commit rather than from
+// a tag, as in v1.0.1-0.20260802153727-4e554ea9e4d5.
+func isPseudoVersion(v string) bool {
+	parts := strings.Split(strings.TrimSuffix(v, "+dirty"), "-")
+	if len(parts) < 3 {
+		return false
+	}
+	// The timestamp is the last dot-separated field of the middle part, which
+	// carries a "0." or "<pre>.0." prefix when the commit follows a tag.
+	stamp := parts[len(parts)-2]
+	if i := strings.LastIndex(stamp, "."); i >= 0 {
+		stamp = stamp[i+1:]
+	}
+	if len(stamp) != 14 { // YYYYMMDDHHMMSS
+		return false
+	}
+	return strings.IndexFunc(stamp, func(r rune) bool { return r < '0' || r > '9' }) < 0
+}
+
+// buildVersion reports the release version, falling back to the module version
+// recorded by `go install` and finally to "dev" for an untagged build.
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+	// A binary from `go install pkg@v1.2.3` carries the module version. A
+	// plain `go build` reports "(devel)" or a pseudo-version, neither of
+	// which is worth printing.
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if v := info.Main.Version; v != "" && v != "(devel)" && !isPseudoVersion(v) {
+			return v
+		}
+	}
+	return "dev"
+}
 
 const tmplSource = `
 {{- yellow "--- General ---" }}
@@ -196,9 +236,15 @@ func main() {
 	// No shorthands: that leaves -h to pflag, which uses it for --help.
 	host := pflag.String("host", "localhost", "host/interface to bind to (empty = all interfaces)")
 	port := pflag.Int("port", 8888, "port to listen on (0 = pick a free port)")
+	showVersion := pflag.Bool("version", false, "print the version and exit")
 	pflag.Parse()
 
 	log.SetFlags(0)
+
+	if *showVersion {
+		fmt.Fprintf(stdout, "http-log %s\n", buildVersion())
+		return
+	}
 
 	address := fmt.Sprintf("%s:%d", *host, *port)
 	server := &http.Server{

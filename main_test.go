@@ -290,6 +290,46 @@ func TestSanitize(t *testing.T) {
 	}
 }
 
+func TestBuildVersion(t *testing.T) {
+	prev := version
+	t.Cleanup(func() { version = prev })
+
+	version = "v1.2.3"
+	if got := buildVersion(); got != version {
+		t.Errorf("buildVersion() = %q, want %q", got, version)
+	}
+
+	// Without the ldflags stamp the module version is used; the test binary
+	// reports "(devel)", so this falls through to the placeholder.
+	version = ""
+	if got := buildVersion(); got != "dev" {
+		t.Errorf("buildVersion() = %q, want %q", got, "dev")
+	}
+}
+
+func TestIsPseudoVersion(t *testing.T) {
+	tests := []struct {
+		in   string
+		want bool
+	}{
+		{"v1.0.1-0.20260802153727-4e554ea9e4d5", true},
+		{"v1.0.1-0.20260802153727-4e554ea9e4d5+dirty", true},
+		{"v0.0.0-20260802153727-4e554ea9e4d5", true},
+		{"v1.0.0", false},
+		{"v1.0.0+dirty", false},
+		{"v1.0.0-rc.1", false},
+		{"v1.0.0-0.notatimestamp-4e554ea9e4d5", false},
+		{"dev", false},
+	}
+	for _, test := range tests {
+		t.Run(test.in, func(t *testing.T) {
+			if got := isPseudoVersion(test.in); got != test.want {
+				t.Errorf("isPseudoVersion(%q) = %v, want %v", test.in, got, test.want)
+			}
+		})
+	}
+}
+
 func TestAnsi(t *testing.T) {
 	tests := []struct {
 		name     string
